@@ -17,6 +17,8 @@ input{font:inherit;font-size:17px;min-height:52px;padding:0 14px;border:1px soli
 input:focus{outline:2px solid #2f5e5a;outline-offset:1px}
 button{font:inherit;font-weight:700;min-height:52px;border:0;border-radius:14px;background:#2f5e5a;color:#fff;cursor:pointer}
 button:disabled{opacity:.6}
+.hat{display:flex;align-items:center;gap:10px;font-size:15px;color:#3a3c40;cursor:pointer;min-height:44px}
+.hat input{width:22px;height:22px;min-height:0;margin:0;accent-color:#2f5e5a}
 .h{color:#a03a2c;font-size:14px;min-height:20px;margin:0}
 </style>
 </head>
@@ -25,13 +27,14 @@ button:disabled{opacity:.6}
 <form id="f">
 <h1>Arşivim</h1><p>Devam etmek için şifreni gir.</p>
 <input type="password" id="s" autocomplete="current-password" aria-label="Şifre" required>
+<label class="hat"><input type="checkbox" id="hat" checked> Bu cihazda 30 gün hatırla</label>
 <p class="h" id="h" role="alert"></p>
 <button type="submit" id="b">Gir</button>
 </form>
 </main>
 <script>
 (async()=>{
-const TUZ="262lA1wUg00HMshC0nkL+w==",TUR=600000,KK="ark-k";
+const TUZ="262lA1wUg00HMshC0nkL+w==",TUR=600000,KK="ark-k",KB="ark-bitis",GUN=30;
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const s64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 async function ac(ham){
@@ -41,8 +44,11 @@ async function ac(ham){
  const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:v.slice(0,12)},k,v.slice(12)));
  document.open();document.write(html);document.close();
 }
-const kayitli=localStorage.getItem(KK);
-if(kayitli){try{await ac(b64(kayitli));return}catch(e){if(e.message=="dosya"){document.body.textContent="Site yüklenemedi, internetini kontrol et.";return}localStorage.removeItem(KK)}}
+/* oturum: hatırla işaretliyse 30 gün (localStorage), değilse yalnız bu tarayıcı oturumu (sessionStorage) */
+const sil=()=>{localStorage.removeItem(KK);localStorage.removeItem(KB);sessionStorage.removeItem(KK)};
+if(localStorage.getItem(KK)&&!(+localStorage.getItem(KB)>Date.now())){localStorage.removeItem(KK);localStorage.removeItem(KB)}
+const kayitli=sessionStorage.getItem(KK)||localStorage.getItem(KK);
+if(kayitli){try{await ac(b64(kayitli));return}catch(e){if(e.message=="dosya"){document.body.textContent="Site yüklenemedi, internetini kontrol et.";return}sil()}}
 document.getElementById("m").hidden=false;
 const f=document.getElementById("f"),b=document.getElementById("b"),h=document.getElementById("h"),s=document.getElementById("s");
 s.focus();
@@ -50,8 +56,10 @@ f.onsubmit=async e=>{e.preventDefault();b.disabled=true;h.textContent="";b.textC
  try{
   const t=await crypto.subtle.importKey("raw",new TextEncoder().encode(s.value),"PBKDF2",false,["deriveBits"]);
   const ham=await crypto.subtle.deriveBits({name:"PBKDF2",salt:b64(TUZ),iterations:TUR,hash:"SHA-256"},t,256);
-  localStorage.setItem(KK,s64(ham));await ac(ham);
- }catch(e){localStorage.removeItem(KK);h.textContent=e.message=="dosya"?"Site yüklenemedi, internetini kontrol et.":"Şifre yanlış.";b.disabled=false;b.textContent="Gir";s.select()}
+  const k64=s64(ham);sil();
+  if(document.getElementById("hat").checked){localStorage.setItem(KK,k64);localStorage.setItem(KB,String(Date.now()+GUN*864e5))}else sessionStorage.setItem(KK,k64);
+  await ac(ham);
+ }catch(e){sil();h.textContent=e.message=="dosya"?"Site yüklenemedi, internetini kontrol et.":"Şifre yanlış.";b.disabled=false;b.textContent="Gir";s.select()}
 };
 })();
 </script>
