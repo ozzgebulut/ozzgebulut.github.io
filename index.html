@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f4f4f1">
+<title>Arşivim</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#f4f4f1;color:#1d1e20;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{min-height:100vh;display:grid;place-items:center;padding:24px}
+form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em}
+p{margin:0 0 6px;color:#6c6f76;font-size:14px}
+input{font:inherit;font-size:17px;min-height:52px;padding:0 14px;border:1px solid #e2e2dd;border-radius:14px;background:#fff;width:100%}
+input:focus{outline:2px solid #2f5e5a;outline-offset:1px}
+button{font:inherit;font-weight:700;min-height:52px;border:0;border-radius:14px;background:#2f5e5a;color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+.h{color:#a03a2c;font-size:14px;min-height:20px;margin:0}
+</style>
+</head>
+<body>
+<main id="m" hidden>
+<form id="f">
+<h1>Arşivim</h1><p>Devam etmek için şifreni gir.</p>
+<input type="password" id="s" autocomplete="current-password" aria-label="Şifre" required>
+<p class="h" id="h" role="alert"></p>
+<button type="submit" id="b">Gir</button>
+</form>
+</main>
+<script>
+(async()=>{
+const TUZ="262lA1wUg00HMshC0nkL+w==",TUR=600000,KK="ark-k";
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const s64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+async function ac(ham){
+ const k=await crypto.subtle.importKey("raw",ham,"AES-GCM",false,["decrypt"]);
+ const r=await fetch("a.bin",{cache:"no-cache"});if(!r.ok)throw new Error("dosya");
+ const v=new Uint8Array(await r.arrayBuffer());
+ const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:v.slice(0,12)},k,v.slice(12)));
+ document.open();document.write(html);document.close();
+}
+const kayitli=localStorage.getItem(KK);
+if(kayitli){try{await ac(b64(kayitli));return}catch(e){if(e.message=="dosya"){document.body.textContent="Site yüklenemedi, internetini kontrol et.";return}localStorage.removeItem(KK)}}
+document.getElementById("m").hidden=false;
+const f=document.getElementById("f"),b=document.getElementById("b"),h=document.getElementById("h"),s=document.getElementById("s");
+s.focus();
+f.onsubmit=async e=>{e.preventDefault();b.disabled=true;h.textContent="";b.textContent="Açılıyor…";
+ try{
+  const t=await crypto.subtle.importKey("raw",new TextEncoder().encode(s.value),"PBKDF2",false,["deriveBits"]);
+  const ham=await crypto.subtle.deriveBits({name:"PBKDF2",salt:b64(TUZ),iterations:TUR,hash:"SHA-256"},t,256);
+  localStorage.setItem(KK,s64(ham));await ac(ham);
+ }catch(e){localStorage.removeItem(KK);h.textContent=e.message=="dosya"?"Site yüklenemedi, internetini kontrol et.":"Şifre yanlış.";b.disabled=false;b.textContent="Gir";s.select()}
+};
+})();
+</script>
+</body>
+</html>
