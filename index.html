@@ -37,9 +37,13 @@ button:disabled{opacity:.6}
 const TUZ="UJwT9WCbfT028keS75IEKA==",TUR=600000,KK="ark-k",KB="ark-bitis",GUN=30;
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const s64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+window.arkIz=r=>r.ok?(r.headers.get("etag")||r.headers.get("last-modified")||"").replace(/^W\/|"/g,""):"";
 async function ac(ham){
  const k=await crypto.subtle.importKey("raw",ham,"AES-GCM",false,["decrypt"]);
- const r=await fetch("a.bin",{cache:"no-cache"});if(!r.ok)throw new Error("dosya");
+ /* önce son sürümün izi sorulur; dosya o izle istendiği için ara sunucudaki eski kopya gelmez */
+ let iz="";try{iz=arkIz(await fetch("a.bin?r="+Date.now(),{method:"HEAD",cache:"no-store"}))}catch(e){}
+ const r=await fetch("a.bin"+(iz?"?v="+encodeURIComponent(iz):""),{cache:"no-cache"});if(!r.ok)throw new Error("dosya");
+ window.arkSurum=arkIz(r);
  const v=new Uint8Array(await r.arrayBuffer());
  const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:v.slice(0,12)},k,v.slice(12)));
  document.open();document.write(html);document.close();
